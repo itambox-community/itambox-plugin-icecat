@@ -3,7 +3,7 @@ revision = 3
 requires-python = ">=3.12"
 
 [[package]]
-name = "itambox-plugin-reference"
+name = "itambox-plugin-icecat"
 source = { editable = "." }
 
 [package.metadata]

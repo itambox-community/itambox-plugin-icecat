@@ -1,18 +1,10 @@
 # Changelog
 
-All notable changes to this project are recorded here.
+## 0.1.0 (Unreleased)
 
-## 0.2.0 - 2026-12-21
-
-- Update `itambox_range` to `>=1.1,<1.3` for the ITAMbox 1.1 / 1.2 release lines.
-- Migrate `ReferenceEntry` from `TenantScopingManager` to `ExplicitScopeManager` and scope the GraphQL query explicitly via `.for_scope(Scope.current())`.
-- Add migration `0002_referenceentry_notes` (`notes` field) so upgrade/rollback qualification exercises plugin migrations end to end.
-- Update CI host pin to ITAMbox `v1.1.2` (`4da3cd90`) and `uv` `0.13.15`.
-
-## 0.1.0 - 2026-12-21
-
-- Add the installable reference plugin package and its initial compatibility manifest.
-- Exercise the tenant-scoped model, template panel, shared navigation item, plugin UI, read-only REST API, GraphQL query, role permission target, schema-validated settings, and namespaced static/template assets.
-- Add PostgreSQL-backed plugin integration tests and host template/CSP checks.
-- Add host-helper CI and tag-driven GitHub Release / maintainer-triggered PyPI Trusted Publishing workflows.
-- No package has been published to PyPI yet.
+- Initial implementation of `itambox-plugin-icecat`:
+  - `IcecatProductLink` model, initial migration, permission target, and read-only REST API viewset.
+  - Icecat JSON API client (`live.icecat.biz/api`) with EAN/GTIN, Brand + MPN, and Icecat ID lookup.
+  - Fault-tolerant mapper from Icecat feature groups to ITAMbox core specification vocabulary with canonical unit normalization.
+  - SSRF-hardened product image downloader (`images.icecat.biz` allowlist).
+  - Lookup/create UI, Asset Type detail panel, and non-destructive enrichment workflow.

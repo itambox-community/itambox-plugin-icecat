@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.icecat-panel-meta {
+    font-size: 0.875rem;
+}
+
+.icecat-attribution {
+    font-size: 0.75rem;
+    color: var(--tblr-muted, #626976);
+}
+
+.icecat-preview-image {
+    max-width: 180px;
+    max-height: 180px;
+    object-fit: contain;
+}

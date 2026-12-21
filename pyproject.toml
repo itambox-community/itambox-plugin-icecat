@@ -4,9 +4,9 @@ requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "itambox-plugin-reference"
+name = "itambox-plugin-icecat"
 dynamic = ["version"]
-description = "A separately installable reference plugin package."
+description = "ITAMbox plugin for creating and enriching Asset Types from Open/Full Icecat product data."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
@@ -21,17 +21,17 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/itambox-community/itambox-plugin-reference"
-Issues = "https://github.com/itambox-community/itambox-webapp/issues/871"
+Repository = "https://github.com/itambox-community/itambox-plugin-icecat"
+Issues = "https://github.com/itambox-community/itambox-plugin-icecat/issues"
 
 [dependency-groups]
 dev = []
 
 [tool.hatch.version]
-path = "src/itambox_plugin_reference/__init__.py"
+path = "src/itambox_plugin_icecat/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/itambox_plugin_reference"]
+packages = ["src/itambox_plugin_icecat"]
 
 [tool.hatch.build.targets.sdist]
 include = [
