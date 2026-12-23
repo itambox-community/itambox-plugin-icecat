@@ -1,5 +1,7 @@
 # itambox-plugin-icecat
 
+> **Preview plugin:** This is an early-stage preview (alpha). Its models, database migrations, UI, and Icecat mappings may change in incompatible ways. Validate backups before using it for production asset data.
+
 ITAMbox community plugin for looking up, creating, and enriching hardware catalogue items from the [Icecat](https://icecat.biz/) JSON API (Open Icecat free tier and Full Icecat). Devices become **Asset Types**; modular parts (GPUs, RAM, SSDs, HDDs, CPUs, NICs) become inventory **Components**.
 
 ## Features
@@ -32,6 +34,10 @@ ITAMBOX_PLUGIN_ITAMBOX_PLUGIN_ICECAT_APP_KEY="optional-app-key"
 ## Attribution
 
 Product data retrieved from Open Icecat is governed by the Icecat Open Content License (OPL). Lookup previews and detail panels display Icecat attribution.
+
+## Security
+
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

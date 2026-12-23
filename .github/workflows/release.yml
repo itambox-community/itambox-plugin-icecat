@@ -29,7 +29,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          VERSION="$(python -c 'import ast; from pathlib import Path; module = ast.parse(Path("src/itambox_plugin_reference/__init__.py").read_text()); print(next(node.value.value for node in module.body if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "__version__" for target in node.targets)))')"
+          VERSION="$(python -c 'import ast; from pathlib import Path; module = ast.parse(Path("src/itambox_plugin_icecat/__init__.py").read_text()); print(next(node.value.value for node in module.body if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "__version__" for target in node.targets)))')"
           test -n "$VERSION"
           test "$RELEASE_TAG" = "v$VERSION"
 
@@ -44,6 +44,6 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
           else
             gh release create "$GITHUB_REF_NAME" dist/* \
-              --title "Reference plugin $GITHUB_REF_NAME" \
+              --title "Icecat plugin $GITHUB_REF_NAME" \
               --generate-notes
           fi

@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.2.0 (Unreleased)
+## 0.2.0 (Preview)
+
+- Mark the plugin as an early-stage preview in the README and package metadata.
+- Add `SECURITY.md`, report links, and the official Apache-2.0 license text; fix release/publish workflows for `itambox-plugin-icecat`.
 
 - Render plugin pages inside ITAMbox `base_template`/`layout.html` and use `page_header`/`page_actions`, fixing empty pages and HTMX-boosted full-document responses.
 - Match ITAMbox form markup and add the native barcode scanner overlay to the EAN/GTIN lookup field.
