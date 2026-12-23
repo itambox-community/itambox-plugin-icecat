@@ -12,6 +12,7 @@
 - Route component categories (GPU, RAM, SSD, HDD, CPU, NIC) to `inventory.Component` records with full JSON `specs`; keep other products as `assets.AssetType`.
 - Add Component lookup, enrichment, detail panel, REST link field and link-target migration (`0002_component_link`).
 - Raise the supported ITAMbox range to `>=1.1,<1.4`.
+- Pin CI to ITAMbox `v1.3.0` (`21ce9213`) and `uv` `0.14.0`, matching the qualified host line.
 
 ## 0.1.0
 
