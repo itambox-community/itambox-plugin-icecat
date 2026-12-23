@@ -1,0 +1,37 @@
+<section class="card mb-3" aria-label="Icecat Sync">
+    <div class="card-header">
+        <h3 class="card-title">Icecat Sync</h3>
+    </div>
+    <div class="card-body icecat-panel-meta">
+        {% if link %}
+            <dl class="row mb-2">
+                <dt class="col-5">Icecat ID</dt>
+                <dd class="col-7">
+                    {{ link.icecat_id }}
+                </dd>
+                <dt class="col-5">Matched By</dt>
+                <dd class="col-7">
+                    {{ link.get_matched_by_display }}
+                </dd>
+                <dt class="col-5">Status</dt>
+                <dd class="col-7">
+                    {{ link.get_last_sync_status_display }}
+                </dd>
+                <dt class="col-5">Last Synced</dt>
+                <dd class="col-7">
+                    {{ link.last_synced_at }}
+                </dd>
+                <dt class="col-5">Specs</dt>
+                <dd class="col-7">
+                    {{ component.specs|length }}
+                </dd>
+            </dl>
+        {% else %}
+            <p class="text-muted mb-2">Not linked to Icecat yet.</p>
+        {% endif %}
+        {% if enrich_url %}
+            <a href="{{ enrich_url }}" class="btn btn-sm btn-outline-primary">Sync from Icecat</a>
+        {% endif %}
+        <div class="icecat-attribution mt-2">Product data via Icecat.</div>
+    </div>
+</section>

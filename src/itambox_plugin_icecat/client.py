@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ICECAT_API_URL = "https://live.icecat.biz/api"
-USER_AGENT = "itambox-plugin-icecat/0.1"
+USER_AGENT = "itambox-plugin-icecat/0.2"
 
 
 class IcecatError(Exception):

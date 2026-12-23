@@ -12,6 +12,7 @@ class IcecatProductLinkSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "asset_type",
+            "component",
             "icecat_id",
             "matched_by",
             "matched_value",

@@ -3,7 +3,7 @@
 
 from itambox.plugins import PluginConfig
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 PLUGIN_NAME = "itambox_plugin_icecat"
 
 
@@ -12,10 +12,10 @@ class IcecatPluginConfig(PluginConfig):
 
     name = PLUGIN_NAME
     verbose_name = "Icecat Product Lookup"
-    description = "Create and enrich Asset Types from Open/Full Icecat product data."
+    description = "Create and enrich Asset Types and Components from Open/Full Icecat product data."
     version = __version__
     author = "ITAMbox Community"
-    itambox_range = ">=1.1,<1.3"
+    itambox_range = ">=1.1,<1.4"
     base_url = "icecat"
     settings_schema = {
         "username": {"type": "str", "required": True},

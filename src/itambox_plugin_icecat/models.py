@@ -3,10 +3,11 @@
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 
 class IcecatProductLink(models.Model):
-    """Links an ITAMbox AssetType to its matched Icecat product record."""
+    """Links an ITAMbox AssetType or Component to its Icecat product record."""
 
     MATCHED_BY_EAN = "ean"
     MATCHED_BY_MPN = "mpn"
@@ -30,6 +31,15 @@ class IcecatProductLink(models.Model):
         "assets.AssetType",
         on_delete=models.CASCADE,
         related_name="icecat_link",
+        null=True,
+        blank=True,
+    )
+    component = models.OneToOneField(
+        "inventory.Component",
+        on_delete=models.CASCADE,
+        related_name="icecat_link",
+        null=True,
+        blank=True,
     )
     icecat_id = models.CharField(max_length=64, db_index=True)
     matched_by = models.CharField(
@@ -61,6 +71,23 @@ class IcecatProductLink(models.Model):
         ordering = ("-last_synced_at", "icecat_id")
         verbose_name = "Icecat product link"
         verbose_name_plural = "Icecat product links"
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(asset_type__isnull=False, component__isnull=True)
+                    | Q(asset_type__isnull=True, component__isnull=False)
+                ),
+                name="icecat_product_link_exactly_one_target",
+            ),
+        ]
+
+    @property
+    def target(self):
+        return self.asset_type if self.asset_type_id else self.component
+
+    @property
+    def target_kind(self) -> str:
+        return "asset_type" if self.asset_type_id else "component"
 
     def __str__(self):
-        return f"Icecat #{self.icecat_id} -> {self.asset_type}"
+        return f"Icecat #{self.icecat_id} -> {self.target}"

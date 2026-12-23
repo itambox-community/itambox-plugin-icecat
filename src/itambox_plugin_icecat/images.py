@@ -17,7 +17,7 @@ ALLOWED_CONTENT_TYPES = {
     "image/webp": ".webp",
 }
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MiB
-USER_AGENT = "itambox-plugin-icecat/0.1"
+USER_AGENT = "itambox-plugin-icecat/0.2"
 
 
 class ImageDownloadError(Exception):

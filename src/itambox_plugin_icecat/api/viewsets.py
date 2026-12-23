@@ -7,7 +7,11 @@ from itambox_plugin_icecat.serializers import IcecatProductLinkSerializer
 
 
 class IcecatProductLinkViewSet(ITAMBoxReadOnlyModelViewSet):
-    queryset = IcecatProductLink.objects.select_related("asset_type", "last_synced_by").all()
+    queryset = IcecatProductLink.objects.select_related(
+        "asset_type",
+        "component",
+        "last_synced_by",
+    ).all()
     serializer_class = IcecatProductLinkSerializer
 
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Web views for Icecat lookup, preview, creation, and Asset Type enrichment."""
+"""Web views for Icecat lookup, preview, creation, and enrichment."""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -11,17 +11,21 @@ from itambox.plugins import get_plugin_config
 from itambox_plugin_icecat import PLUGIN_NAME
 from itambox_plugin_icecat.client import IcecatError
 from itambox_plugin_icecat.forms import IcecatEnrichForm, IcecatLookupForm
+from itambox_plugin_icecat.mapper import TARGET_COMPONENT
 from itambox_plugin_icecat.models import IcecatProductLink
 from itambox_plugin_icecat.services import (
+    compute_component_enrichment_diff,
     compute_enrichment_diff,
     create_asset_type_from_icecat,
+    create_component_from_icecat,
     enrich_asset_type_from_icecat,
+    enrich_component_from_icecat,
     lookup_product,
 )
 
 
 class IcecatOverviewView(LoginRequiredMixin, TemplateView):
-    """Overview of Icecat configuration status and linked Asset Types."""
+    """Overview of Icecat configuration status and linked catalogue items."""
 
     template_name = "itambox_plugin_icecat/index.html"
 
@@ -34,20 +38,34 @@ class IcecatOverviewView(LoginRequiredMixin, TemplateView):
         context["links"] = IcecatProductLink.objects.select_related(
             "asset_type",
             "asset_type__manufacturer",
+            "component",
+            "component__manufacturer",
             "last_synced_by",
         )[:50]
-        context["can_add_assettype"] = self.request.user.has_perm("assets.add_assettype")
+        context["can_lookup"] = self.request.user.has_perm(
+            "assets.add_assettype"
+        ) or self.request.user.has_perm("inventory.add_component")
         return context
 
 
 class IcecatLookupView(LoginRequiredMixin, TemplateView):
-    """Look up a hardware model in Icecat, preview mapped specs, and create an AssetType."""
+    """Look up a hardware product in Icecat, preview mapped data, and create the item."""
 
     template_name = "itambox_plugin_icecat/lookup.html"
 
+    def _can_lookup(self, user) -> bool:
+        return user.has_perm("assets.add_assettype") or user.has_perm("inventory.add_component")
+
+    def _can_create(self, user, mapped) -> bool:
+        if mapped is None:
+            return False
+        if mapped.target_kind == TARGET_COMPONENT:
+            return user.has_perm("inventory.add_component")
+        return user.has_perm("assets.add_assettype")
+
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and not request.user.has_perm("assets.add_assettype"):
-            raise PermissionDenied("You do not have permission to add Asset Types.")
+        if request.user.is_authenticated and not self._can_lookup(request.user):
+            raise PermissionDenied("You do not have permission to add Asset Types or Components.")
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -55,6 +73,10 @@ class IcecatLookupView(LoginRequiredMixin, TemplateView):
         context.setdefault("form", IcecatLookupForm())
         context.setdefault("mapped", None)
         context.setdefault("error_message", "")
+        context.setdefault(
+            "can_create_mapped",
+            self._can_create(self.request.user, context.get("mapped")),
+        )
         return context
 
     def post(self, request, *args, **kwargs):
@@ -75,65 +97,92 @@ class IcecatLookupView(LoginRequiredMixin, TemplateView):
 
         if action == "create":
             try:
-                asset_type, _link = create_asset_type_from_icecat(mapped, user=request.user)
+                if mapped.target_kind == TARGET_COMPONENT:
+                    item, _link = create_component_from_icecat(mapped, user=request.user)
+                    item_label = "Component"
+                else:
+                    item, _link = create_asset_type_from_icecat(mapped, user=request.user)
+                    item_label = "Asset Type"
             except (PermissionDenied, ValidationError) as exc:
-                return self.render_to_response(self.get_context_data(form=form, mapped=mapped, error_message=str(exc)))
+                return self.render_to_response(
+                    self.get_context_data(
+                        form=form,
+                        mapped=mapped,
+                        error_message=str(exc),
+                        can_create_mapped=self._can_create(request.user, mapped),
+                    )
+                )
             messages.success(
                 request,
-                f"Created Asset Type '{asset_type}' from Icecat (#{mapped.icecat_id}).",
+                f"Created {item_label} '{item}' from Icecat (#{mapped.icecat_id}).",
             )
-            return redirect(asset_type.get_absolute_url())
+            return redirect(item.get_absolute_url())
 
-        return self.render_to_response(self.get_context_data(form=form, mapped=mapped))
-
-
-class IcecatEnrichView(LoginRequiredMixin, TemplateView):
-    """Preview and apply Icecat enrichment on an existing AssetType."""
-
-    template_name = "itambox_plugin_icecat/enrich.html"
-
-    def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and not request.user.has_perm("assets.change_assettype"):
-            raise PermissionDenied("You do not have permission to change Asset Types.")
-        return super().dispatch(request, *args, **kwargs)
-
-    def _get_asset_type(self):
-        from assets.models import AssetType
-
-        return get_object_or_404(
-            AssetType.objects.select_related("manufacturer"),
-            pk=self.kwargs["pk"],
+        return self.render_to_response(
+            self.get_context_data(
+                form=form,
+                mapped=mapped,
+                can_create_mapped=self._can_create(request.user, mapped),
+            )
         )
 
-    def _lookup_for_asset_type(self, asset_type, *, language: str = ""):
-        link = IcecatProductLink.objects.filter(asset_type=asset_type).first()
+
+class _IcecatEnrichViewBase(LoginRequiredMixin, TemplateView):
+    """Shared preview/apply flow for an existing catalogue item linked to Icecat."""
+
+    template_name = "itambox_plugin_icecat/enrich.html"
+    target_label = "Item"
+    change_permission = ""
+
+    def _get_target(self):
+        raise NotImplementedError
+
+    def _link_for(self, target):
+        raise NotImplementedError
+
+    def _compute_diff(self, target, mapped):
+        raise NotImplementedError
+
+    def _enrich(self, target, mapped, *, user, overwrite):
+        raise NotImplementedError
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not request.user.has_perm(self.change_permission):
+            raise PermissionDenied(f"You do not have permission to change {self.target_label}s.")
+        return super().dispatch(request, *args, **kwargs)
+
+    def _lookup_for_target(self, target, *, language: str = ""):
+        link = self._link_for(target)
         if link and link.icecat_id:
             return lookup_product(icecat_id=link.icecat_id, language=language or link.language)
-        if asset_type.ean:
-            return lookup_product(ean=asset_type.ean, language=language)
-        if asset_type.part_number:
+        if target.ean:
+            return lookup_product(ean=target.ean, language=language)
+        if target.part_number:
             return lookup_product(
-                brand=asset_type.manufacturer.name,
-                part_number=asset_type.part_number,
+                brand=target.manufacturer.name,
+                part_number=target.part_number,
                 language=language,
             )
-        raise IcecatError("This Asset Type has neither an Icecat link, an EAN, nor a Part Number to look up.")
+        raise IcecatError(
+            f"This {self.target_label} has neither an Icecat link, an EAN, nor a Part Number to look up."
+        )
 
     def get(self, request, *args, **kwargs):
-        asset_type = self._get_asset_type()
+        target = self._get_target()
         form = IcecatEnrichForm(request.GET or None)
         mapped = None
         diffs = []
         error_message = ""
         try:
-            mapped = self._lookup_for_asset_type(asset_type)
-            diffs = compute_enrichment_diff(asset_type, mapped)
+            mapped = self._lookup_for_target(target)
+            diffs = self._compute_diff(target, mapped)
         except IcecatError as exc:
             error_message = str(exc)
 
         return self.render_to_response(
             self.get_context_data(
-                asset_type=asset_type,
+                target=target,
+                target_label=self.target_label,
                 form=form,
                 mapped=mapped,
                 diffs=diffs,
@@ -142,18 +191,20 @@ class IcecatEnrichView(LoginRequiredMixin, TemplateView):
         )
 
     def post(self, request, *args, **kwargs):
-        asset_type = self._get_asset_type()
+        target = self._get_target()
         form = IcecatEnrichForm(request.POST)
         if not form.is_valid():
-            return self.render_to_response(self.get_context_data(asset_type=asset_type, form=form))
+            return self.render_to_response(
+                self.get_context_data(target=target, target_label=self.target_label, form=form)
+            )
 
         try:
-            mapped = self._lookup_for_asset_type(
-                asset_type,
+            mapped = self._lookup_for_target(
+                target,
                 language=form.cleaned_data["language"],
             )
-            link = enrich_asset_type_from_icecat(
-                asset_type,
+            link = self._enrich(
+                target,
                 mapped,
                 user=request.user,
                 overwrite=form.cleaned_data["overwrite"],
@@ -161,7 +212,8 @@ class IcecatEnrichView(LoginRequiredMixin, TemplateView):
         except (IcecatError, PermissionDenied, ValidationError) as exc:
             return self.render_to_response(
                 self.get_context_data(
-                    asset_type=asset_type,
+                    target=target,
+                    target_label=self.target_label,
                     form=form,
                     error_message=str(exc),
                 )
@@ -169,6 +221,64 @@ class IcecatEnrichView(LoginRequiredMixin, TemplateView):
 
         messages.success(
             request,
-            f"Synced Asset Type '{asset_type}' with Icecat (#{link.icecat_id}).",
+            f"Synced {self.target_label} '{target}' with Icecat (#{link.icecat_id}).",
         )
-        return redirect(asset_type.get_absolute_url())
+        return redirect(target.get_absolute_url())
+
+
+class IcecatEnrichView(_IcecatEnrichViewBase):
+    """Preview and apply Icecat enrichment on an existing Asset Type."""
+
+    target_label = "Asset Type"
+    change_permission = "assets.change_assettype"
+
+    def _get_target(self):
+        from assets.models import AssetType
+
+        return get_object_or_404(
+            AssetType.objects.select_related("manufacturer"),
+            pk=self.kwargs["pk"],
+        )
+
+    def _link_for(self, target):
+        return IcecatProductLink.objects.filter(asset_type=target).first()
+
+    def _compute_diff(self, target, mapped):
+        return compute_enrichment_diff(target, mapped)
+
+    def _enrich(self, target, mapped, *, user, overwrite):
+        return enrich_asset_type_from_icecat(
+            target,
+            mapped,
+            user=user,
+            overwrite=overwrite,
+        )
+
+
+class IcecatComponentEnrichView(_IcecatEnrichViewBase):
+    """Preview and apply Icecat enrichment on an existing inventory Component."""
+
+    target_label = "Component"
+    change_permission = "inventory.change_component"
+
+    def _get_target(self):
+        from inventory.models import Component
+
+        return get_object_or_404(
+            Component.objects.select_related("manufacturer"),
+            pk=self.kwargs["pk"],
+        )
+
+    def _link_for(self, target):
+        return IcecatProductLink.objects.filter(component=target).first()
+
+    def _compute_diff(self, target, mapped):
+        return compute_component_enrichment_diff(target, mapped)
+
+    def _enrich(self, target, mapped, *, user, overwrite):
+        return enrich_component_from_icecat(
+            target,
+            mapped,
+            user=user,
+            overwrite=overwrite,
+        )

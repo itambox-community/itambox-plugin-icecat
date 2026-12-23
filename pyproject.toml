@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 [project]
 name = "itambox-plugin-icecat"
 dynamic = ["version"]
-description = "ITAMbox plugin for creating and enriching Asset Types from Open/Full Icecat product data."
+description = "ITAMbox plugin for creating and enriching Asset Types and Components from Open/Full Icecat product data."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"

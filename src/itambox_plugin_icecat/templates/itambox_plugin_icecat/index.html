@@ -1,99 +1,100 @@
-{% extends "base.html" %}
+{% extends base_template|default:"layout.html" %}
 {% load static %}
 {% block title %}Icecat Product Lookup - ITAMbox{% endblock title %}
-{% block extra_css %}
+{% block extra_head %}
     <link rel="stylesheet"
           href="{% static 'itambox_plugin_icecat/plugin.css' %}">
-{% endblock extra_css %}
+{% endblock extra_head %}
+{% block page_header %}
+    <div class="page-pretitle">Plugins / Icecat</div>
+    <h2 class="page-title">Icecat Product Lookup</h2>
+{% endblock page_header %}
+{% block page_actions %}
+    {% if can_lookup %}
+        <a href="{% url 'plugins:itambox_plugin_icecat:lookup' %}"
+           class="btn btn-primary">Look up new hardware</a>
+    {% endif %}
+{% endblock page_actions %}
 {% block content %}
-    <div class="container-xl">
-        <div class="page-header d-print-none mb-3">
-            <div class="row align-items-center">
-                <div class="col">
-                    <div class="page-pretitle">Plugins / Icecat</div>
-                    <h2 class="page-title">Icecat Product Lookup</h2>
-                </div>
-                {% if can_add_assettype %}
-                    <div class="col-auto ms-auto">
-                        <a href="{% url 'plugins:itambox_plugin_icecat:lookup' %}"
-                           class="btn btn-primary">Look up new Asset Type</a>
-                    </div>
-                {% endif %}
-            </div>
+    <div class="card mb-3">
+        <div class="card-header">
+            <h3 class="card-title">Configuration</h3>
         </div>
-        <div class="card mb-3">
-            <div class="card-header">
-                <h3 class="card-title">Configuration</h3>
-            </div>
-            <div class="card-body icecat-panel-meta">
-                <dl class="row mb-0">
-                    <dt class="col-sm-3">Icecat Account</dt>
-                    <dd class="col-sm-9">
-                        {{ username }}
-                    </dd>
-                    <dt class="col-sm-3">Default Language</dt>
-                    <dd class="col-sm-9">
-                        {{ language }}
-                    </dd>
-                    <dt class="col-sm-3">App Key</dt>
-                    <dd class="col-sm-9">
-                        {% if app_key_configured %}
-                            Configured
-                        {% else %}
-                            Not configured (Open Icecat mode)
-                        {% endif %}
-                    </dd>
-                    <dt class="col-sm-3">Image Downloads</dt>
-                    <dd class="col-sm-9">
-                        {% if download_images %}
-                            Enabled
-                        {% else %}
-                            Disabled
-                        {% endif %}
-                    </dd>
-                </dl>
-            </div>
+        <div class="card-body icecat-panel-meta">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Icecat Account</dt>
+                <dd class="col-sm-9">
+                    {{ username }}
+                </dd>
+                <dt class="col-sm-3">Default Language</dt>
+                <dd class="col-sm-9">
+                    {{ language }}
+                </dd>
+                <dt class="col-sm-3">App Key</dt>
+                <dd class="col-sm-9">
+                    {% if app_key_configured %}
+                        Configured
+                    {% else %}
+                        Not configured (Open Icecat mode)
+                    {% endif %}
+                </dd>
+                <dt class="col-sm-3">Image Downloads</dt>
+                <dd class="col-sm-9">
+                    {% if download_images %}
+                        Enabled
+                    {% else %}
+                        Disabled
+                    {% endif %}
+                </dd>
+            </dl>
         </div>
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">Linked Asset Types</h3>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-vcenter card-table">
-                    <thead>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Linked Catalogue Items</h3>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-vcenter card-table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Type</th>
+                        <th>Icecat ID</th>
+                        <th>Matched By</th>
+                        <th>Status</th>
+                        <th>Last Synced</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for link in links %}
                         <tr>
-                            <th>Asset Type</th>
-                            <th>Icecat ID</th>
-                            <th>Matched By</th>
-                            <th>Status</th>
-                            <th>Last Synced</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for link in links %}
-                            <tr>
-                                <td>
-                                    <a href="{{ link.asset_type.get_absolute_url }}">{{ link.asset_type }}</a>
-                                </td>
-                                <td>{{ link.icecat_id }}</td>
-                                <td>{{ link.get_matched_by_display }}</td>
-                                <td>{{ link.get_last_sync_status_display }}</td>
-                                <td>{{ link.last_synced_at }}</td>
-                                <td>
+                            <td>
+                                <a href="{{ link.target.get_absolute_url }}">{{ link.target }}</a>
+                            </td>
+                            <td>{% if link.component %}Component{% else %}Asset Type{% endif %}</td>
+                            <td>{{ link.icecat_id }}</td>
+                            <td>{{ link.get_matched_by_display }}</td>
+                            <td>{{ link.get_last_sync_status_display }}</td>
+                            <td>{{ link.last_synced_at }}</td>
+                            <td>
+                                {% if link.component %}
+                                    <a href="{% url 'plugins:itambox_plugin_icecat:component-enrich' link.component_id %}"
+                                       class="btn btn-sm btn-outline-primary">Re-sync</a>
+                                {% else %}
                                     <a href="{% url 'plugins:itambox_plugin_icecat:enrich' link.asset_type_id %}"
                                        class="btn btn-sm btn-outline-primary">Re-sync</a>
-                                </td>
-                            </tr>
-                        {% empty %}
-                            <tr>
-                                <td colspan="6" class="text-muted">No Asset Types linked to Icecat yet.</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            <div class="card-footer icecat-attribution">Product data via Icecat (Open Content License).</div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-muted">No catalogue items linked to Icecat yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
+        <div class="card-footer icecat-attribution">Product data via Icecat (Open Content License).</div>
     </div>
 {% endblock content %}

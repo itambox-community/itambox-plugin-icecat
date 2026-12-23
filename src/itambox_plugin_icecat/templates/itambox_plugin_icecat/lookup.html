@@ -1,101 +1,209 @@
-{% extends "base.html" %}
+{% extends base_template|default:"layout.html" %}
 {% load static %}
-{% block title %}Look up Asset Type in Icecat - ITAMbox{% endblock title %}
-{% block extra_css %}
+{% block title %}Look up Hardware in Icecat - ITAMbox{% endblock title %}
+{% block extra_head %}
     <link rel="stylesheet"
           href="{% static 'itambox_plugin_icecat/plugin.css' %}">
-{% endblock extra_css %}
+{% endblock extra_head %}
+{% block page_header %}
+    <div class="page-pretitle">Plugins / Icecat</div>
+    <h2 class="page-title">Look up Hardware in Icecat</h2>
+{% endblock page_header %}
+{% block page_actions %}
+    <a href="{% url 'plugins:itambox_plugin_icecat:overview' %}"
+       class="btn btn-outline-secondary">Back to overview</a>
+{% endblock page_actions %}
 {% block content %}
-    <div class="container-xl">
-        <div class="page-header d-print-none mb-3">
-            <div class="row align-items-center">
-                <div class="col">
-                    <div class="page-pretitle">Plugins / Icecat</div>
-                    <h2 class="page-title">Look up Asset Type in Icecat</h2>
-                </div>
-                <div class="col-auto ms-auto">
-                    <a href="{% url 'plugins:itambox_plugin_icecat:overview' %}"
-                       class="btn btn-outline-secondary">Back to overview</a>
-                </div>
-            </div>
-        </div>
-        {% if error_message %}
-            <div class="alert alert-danger" role="alert">{{ error_message }}</div>
-        {% endif %}
-        <div class="card mb-3">
-            <div class="card-body">
-                <form method="post">
-                    {% csrf_token %}
-                    {{ form.as_p }}
-                    <div class="mt-3">
-                        <button type="submit"
-                                name="action"
-                                value="preview"
-                                class="btn btn-primary">Preview from Icecat</button>
-                        {% if mapped %}
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10 col-md-12">
+            {% if error_message %}
+                <div class="alert alert-danger" role="alert">{{ error_message }}</div>
+            {% endif %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+                        {% endif %}
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ form.ean.id_for_label }}">{{ form.ean.label }}</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="mdi mdi-barcode-scan"
+                                                                  aria-hidden="true"></i></span>
+                                {{ form.ean }}
+                                <button type="button"
+                                        class="btn btn-outline-secondary"
+                                        id="audit-open-scanner-btn"
+                                        title="Scan via Camera"
+                                        aria-label="Scan barcode via camera">
+                                    <i class="mdi mdi-camera" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            {% if form.ean.help_text %}
+                                <div class="form-text">{{ form.ean.help_text }}</div>
+                            {% endif %}
+                            {% for error in form.ean.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ form.brand.id_for_label }}">{{ form.brand.label }}</label>
+                            {{ form.brand }}
+                            {% for error in form.brand.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"
+                                   for="{{ form.part_number.id_for_label }}">{{ form.part_number.label }}</label>
+                            {{ form.part_number }}
+                            {% for error in form.part_number.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"
+                                   for="{{ form.language.id_for_label }}">{{ form.language.label }}</label>
+                            {{ form.language }}
+                            {% if form.language.help_text %}
+                                <div class="form-text">{{ form.language.help_text }}</div>
+                            {% endif %}
+                            {% for error in form.language.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-4">
                             <button type="submit"
                                     name="action"
-                                    value="create"
-                                    class="btn btn-success ms-2">Create Asset Type</button>
+                                    value="preview"
+                                    class="btn btn-primary">Preview from Icecat</button>
+                            {% if mapped and can_create_mapped %}
+                                <button type="submit"
+                                        name="action"
+                                        value="create"
+                                        class="btn btn-success ms-2">Create {% if mapped.target_kind == "component" %}Component{% else %}Asset Type{% endif %}</button>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% if mapped %}
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Preview: {{ mapped.manufacturer }} {{ mapped.model }}</h3>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row">
+                            <dt class="col-sm-3">Icecat ID</dt>
+                            <dd class="col-sm-9">
+                                {{ mapped.icecat_id }}
+                            </dd>
+                            <dt class="col-sm-3">Part Number</dt>
+                            <dd class="col-sm-9">
+                                {{ mapped.part_number|default:"-" }}
+                            </dd>
+                            <dt class="col-sm-3">EAN / GTIN</dt>
+                            <dd class="col-sm-9">
+                                {{ mapped.ean|default:"-" }}
+                            </dd>
+                            <dt class="col-sm-3">ITAMbox Target</dt>
+                            <dd class="col-sm-9">
+                                {% if mapped.target_kind == "component" %}Component{% else %}Asset Type{% endif %}
+                            </dd>
+                            <dt class="col-sm-3">Suggested Category</dt>
+                            <dd class="col-sm-9">
+                                {{ mapped.suggested_category_slug|default:"-" }}
+                            </dd>
+                            <dt class="col-sm-3">Description</dt>
+                            <dd class="col-sm-9">
+                                {{ mapped.description|default:"-" }}
+                            </dd>
+                        </dl>
+                        {% if mapped.target_kind == "component" %}
+                            <h4>Component Specs ({{ mapped.component_specs|length }})</h4>
+                            {% if mapped.component_specs %}
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Key</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for key, value in mapped.component_specs.items %}
+                                            <tr>
+                                                <td>
+                                                    <code>{{ key }}</code>
+                                                </td>
+                                                <td>{{ value }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            {% else %}
+                                <p class="text-muted">No specification fields matched this product.</p>
+                            {% endif %}
+                        {% else %}
+                            <h4>Mapped Core Specifications ({{ mapped.specs|length }})</h4>
+                            {% if mapped.specs %}
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Key</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for key, value in mapped.specs.items %}
+                                            <tr>
+                                                <td>
+                                                    <code>{{ key }}</code>
+                                                </td>
+                                                <td>{{ value }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            {% else %}
+                                <p class="text-muted">No core specification fields matched this product.</p>
+                            {% endif %}
                         {% endif %}
                     </div>
-                </form>
-            </div>
+                    <div class="card-footer icecat-attribution">Product data via Icecat (Open Content License).</div>
+                </div>
+            {% endif %}
         </div>
-        {% if mapped %}
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">Preview: {{ mapped.manufacturer }} {{ mapped.model }}</h3>
-                </div>
-                <div class="card-body">
-                    <dl class="row">
-                        <dt class="col-sm-3">Icecat ID</dt>
-                        <dd class="col-sm-9">
-                            {{ mapped.icecat_id }}
-                        </dd>
-                        <dt class="col-sm-3">Part Number</dt>
-                        <dd class="col-sm-9">
-                            {{ mapped.part_number|default:"-" }}
-                        </dd>
-                        <dt class="col-sm-3">EAN / GTIN</dt>
-                        <dd class="col-sm-9">
-                            {{ mapped.ean|default:"-" }}
-                        </dd>
-                        <dt class="col-sm-3">Suggested Category</dt>
-                        <dd class="col-sm-9">
-                            {{ mapped.suggested_category_slug|default:"-" }}
-                        </dd>
-                        <dt class="col-sm-3">Description</dt>
-                        <dd class="col-sm-9">
-                            {{ mapped.description|default:"-" }}
-                        </dd>
-                    </dl>
-                    <h4>Mapped Core Specifications ({{ mapped.specs|length }})</h4>
-                    {% if mapped.specs %}
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Key</th>
-                                    <th>Value</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for key, value in mapped.specs.items %}
-                                    <tr>
-                                        <td>
-                                            <code>{{ key }}</code>
-                                        </td>
-                                        <td>{{ value }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    {% else %}
-                        <p class="text-muted">No core specification fields matched this product.</p>
-                    {% endif %}
-                </div>
-                <div class="card-footer icecat-attribution">Product data via Icecat (Open Content License).</div>
-            </div>
-        {% endif %}
     </div>
 {% endblock content %}
+{% block page_modals %}
+    <div id="audit-scanner-modal" class="scanner-overlay">
+        <div class="text-center mb-3">
+            <h3 class="text-white mb-1">Scan Barcode</h3>
+            <p class="text-secondary small mb-0">Point camera at a barcode or QR code</p>
+        </div>
+        <div class="scanner-viewfinder" id="audit-scanner-reader">
+            <div class="scanner-laser"></div>
+        </div>
+        <div id="audit-scan-feedback"
+             class="scanner-feedback"
+             role="status"
+             aria-live="polite"></div>
+        <div id="audit-scanner-error"
+             class="alert alert-warning mt-3 d-none"
+             role="alert"
+             aria-live="assertive"
+             aria-atomic="true">
+            <i class="mdi mdi-alert-outline me-2"></i>
+            <span data-scanner-error-msg>Camera unavailable. On iPhone or iPad, scanning requires HTTPS and camera permission. Open Settings, then Safari, then Camera, or use a hardware scanner.</span>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button type="button"
+                    id="audit-toggle-torch-btn"
+                    class="btn btn-outline-light d-none">
+                <i class="mdi mdi-flashlight"></i> Toggle Flash
+            </button>
+            <button type="button" id="audit-close-scanner-btn" class="btn btn-danger">Done</button>
+        </div>
+    </div>
+{% endblock page_modals %}

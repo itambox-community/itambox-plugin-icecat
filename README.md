@@ -1,13 +1,14 @@
 # itambox-plugin-icecat
 
-ITAMbox community plugin for looking up, creating, and enriching hardware **Asset Types** from the [Icecat](https://icecat.biz/) JSON API (Open Icecat free tier and Full Icecat).
+ITAMbox community plugin for looking up, creating, and enriching hardware catalogue items from the [Icecat](https://icecat.biz/) JSON API (Open Icecat free tier and Full Icecat). Devices become **Asset Types**; modular parts (GPUs, RAM, SSDs, HDDs, CPUs, NICs) become inventory **Components**.
 
 ## Features
 
-- **Stateful product links (`IcecatProductLink`):** tracks `icecat_id`, match source (`ean`, `mpn`, `icecat_id`), language, payload checksum, mapped specification keys, and sync status per `AssetType`.
-- **Lookup & Preview UI (`/plugins/icecat/`):** look up hardware models by **EAN/GTIN** or **Brand + Part Number (MPN)**, review mapped core specifications and product image before saving.
-- **Asset Type Detail Integration:** adds an **Icecat Sync** panel and **Sync from Icecat** action to `assets.assettype` detail views for one-click re-sync / enrichment (non-destructive by default: fills empty fields unless overwrite is opted in).
-- **Safe Image Downloads:** optional download of the Icecat product photo into `AssetType.model_image` with strict host allowlist (`images.icecat.biz`), redirect blocking, MIME check, and size limit.
+- **Stateful product links (`IcecatProductLink`):** tracks `icecat_id`, match source (`ean`, `mpn`, `icecat_id`), language, payload checksum, mapped specification keys, and sync status for either an `AssetType` or a `Component`.
+- **Lookup & Preview UI (`/plugins/icecat/`):** look up hardware by **EAN/GTIN** or **Brand + Part Number (MPN)**, review mapped specifications, and create the matching ITAMbox catalogue item.
+- **Category-aware target:** Icecat categories for graphics cards, memory modules, solid-state drives, hard drives, processors, and network cards create `inventory.Component` records with the full Icecat feature set stored in `specs` JSON. Other categories create `assets.AssetType` records with Core Vocabulary custom fields.
+- **Detail Integration:** adds an **Icecat Sync** panel and **Sync from Icecat** action to Asset Type and Component detail views for one-click re-sync / enrichment (non-destructive by default: fills empty fields unless overwrite is opted in).
+- **Safe Image Downloads:** optional download of the Icecat product photo into `AssetType.model_image` with strict host allowlist (`images.icecat.biz`), redirect blocking, MIME check, and size limit (Asset Types only).
 - **Read-Only REST API:** exposes linked records at `/api/plugins/itambox_plugin_icecat/links/`.
 
 ## Configuration

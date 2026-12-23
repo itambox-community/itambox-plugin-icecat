@@ -12,22 +12,36 @@ class IcecatLookupForm(forms.Form):
         max_length=14,
         required=False,
         help_text="Preferred identifier. Scans or 13/14-digit barcodes.",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "id": "barcode-scan-input",
+                "inputmode": "numeric",
+                "autocomplete": "off",
+                "autocapitalize": "off",
+                "spellcheck": "false",
+                "placeholder": "Scan or enter EAN / GTIN",
+            }
+        ),
     )
     brand = forms.CharField(
         label="Manufacturer / Brand",
         max_length=100,
         required=False,
+        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}),
     )
     part_number = forms.CharField(
         label="Part Number (MPN / SKU)",
         max_length=100,
         required=False,
+        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}),
     )
     language = forms.CharField(
         label="Language",
         max_length=16,
         required=False,
         help_text="Leave blank to use the configured default language.",
+        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off", "placeholder": "en"}),
     )
 
     def clean(self):
@@ -47,9 +61,11 @@ class IcecatEnrichForm(forms.Form):
         label="Overwrite existing non-empty values",
         required=False,
         initial=False,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
     language = forms.CharField(
         label="Language",
         max_length=16,
         required=False,
+        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off", "placeholder": "en"}),
     )

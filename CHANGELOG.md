@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.1.0 (Unreleased)
+## 0.2.0 (Unreleased)
+
+- Render plugin pages inside ITAMbox `base_template`/`layout.html` and use `page_header`/`page_actions`, fixing empty pages and HTMX-boosted full-document responses.
+- Match ITAMbox form markup and add the native barcode scanner overlay to the EAN/GTIN lookup field.
+- Fix Asset Type image handling (`image`, not `model_image`) and create a valid manufacturer slug for new manufacturers.
+- Expand the Icecat mapper across the ITAMbox Core Vocabulary (rack units, power, battery, display, printing, management, sensors, certifications and more) with unit/choice normalization and dropped model-name-only `BrandPartCode` values.
+- Route component categories (GPU, RAM, SSD, HDD, CPU, NIC) to `inventory.Component` records with full JSON `specs`; keep other products as `assets.AssetType`.
+- Add Component lookup, enrichment, detail panel, REST link field and link-target migration (`0002_component_link`).
+- Raise the supported ITAMbox range to `>=1.1,<1.4`.
+
+## 0.1.0
 
 - Initial implementation of `itambox-plugin-icecat`:
   - `IcecatProductLink` model, initial migration, permission target, and read-only REST API viewset.

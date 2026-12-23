@@ -18,7 +18,7 @@ class IcecatPluginAssetTests(unittest.TestCase):
         template_root = PACKAGE_ROOT / "templates" / "itambox_plugin_icecat"
         static_file = PACKAGE_ROOT / "static" / "itambox_plugin_icecat" / "plugin.css"
 
-        for name in ("index.html", "lookup.html", "enrich.html", "assettype_panel.html"):
+        for name in ("index.html", "lookup.html", "enrich.html", "assettype_panel.html", "component_panel.html"):
             self.assertTrue((template_root / name).is_file(), f"missing template {name}")
         self.assertTrue(static_file.is_file())
         self.assertIn(".icecat-attribution", static_file.read_text(encoding="utf-8"))
