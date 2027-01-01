@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (Preview)
+
+- Qualify against ITAMbox 1.4.0 and raise `itambox_range` to `>=1.1,<1.5`.
+- Pin Plugin CI to ITAMbox `v1.4.0` (`945b87ea`) and `uv` `0.13.7`, matching the qualified host line.
+- Compatibility confirmed without plugin code changes: the Stable plugin API manifest is unchanged between ITAMbox 1.3.0 and 1.4.0, and Icecat Component specifications render in the ITAMbox 1.4.0 Component detail view's Technical Specifications panel.
+
 ## 0.2.0 (Preview)
 
 - Mark the plugin as an early-stage preview in the README and package metadata.

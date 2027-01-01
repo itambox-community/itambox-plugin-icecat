@@ -27,7 +27,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      ITAMBOX_HOST_REF: 21ce9213fc4d6277c4d84c13ee1470ac9fc178c2
+      ITAMBOX_HOST_REF: 945b87eaa44f5cde5585b44d2a3c7c86107c6c68
       ITAMBOX_ENV: dev
       ITAMBOX_PLUGINS: itambox_plugin_icecat
       ITAMBOX_PLUGINS_CONFIG: '{"itambox_plugin_icecat":{"username":"ci-test-user","language":"en"}}'
@@ -49,7 +49,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
         with:
-          version: 0.14.0
+          version: 0.13.7
           enable-cache: true
           cache-dependency-glob: uv.lock
 
