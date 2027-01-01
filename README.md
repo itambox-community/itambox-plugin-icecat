@@ -4,6 +4,8 @@
 
 ITAMbox community plugin for looking up, creating, and enriching hardware catalogue items from the [Icecat](https://icecat.biz/) JSON API (Open Icecat free tier and Full Icecat). Devices become **Asset Types**; modular parts (GPUs, RAM, SSDs, HDDs, CPUs, NICs) become inventory **Components**.
 
+**Compatibility:** ITAMbox `>=1.1,<1.5` (qualified against ITAMbox 1.4.0).
+
 ## Features
 
 - **Stateful product links (`IcecatProductLink`):** tracks `icecat_id`, match source (`ean`, `mpn`, `icecat_id`), language, payload checksum, mapped specification keys, and sync status for either an `AssetType` or a `Component`.
